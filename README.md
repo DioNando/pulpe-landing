@@ -36,6 +36,7 @@ Le liquide n'est pas simulé : pour chaque pixel, le shader calcule la longueur 
 python modele/police.py node_modules/@fontsource/bagel-fat-one/files/bagel-fat-one-latin-400-normal.woff2 modele/police.ttf
 blender -b --factory-startup -P modele/pulpe.py
 blender -b --factory-startup -P modele/fruits.py
+blender -b modele/fruits.blend -P modele/vignettes.py
 npm run modele
 ```
 

@@ -44,7 +44,7 @@ class Maille:
         me.shade_smooth(); me.set_sharp_from_angle(angle=math.radians(angle)); o = bpy.data.objects.new(nom, me); col.objects.link(o); me.calc_loop_triangles()
         print('PIECE', nom, len(me.loop_triangles), tuple(round(d, 2) for d in o.dimensions)); return o
 
-def tranche(nom, forme, u0, u1, mats, faces, nphi=96, nu=20, dome=0, haut=False, extra=None):
+def tranche(nom, forme, u0, u1, mats, faces, nphi=96, nu=20, dome=0, haut=False, extra=None, angle=45):
     """forme(u, phi) -> (n, 3). faces = matériau de la coupe basse et haute."""
     M = Maille(); ph = np.linspace(0, 2 * pi, nphi + 1); us = np.sin(np.linspace(math.asin(u0), math.asin(u1), nu))
     P = np.array([forme(np.full(nphi + 1, u), ph) for u in us]); UV = np.array([[(p / (2 * pi), (u + 1) / 2) for p in ph] for u in us]); M.grille(P, UV, 0)
@@ -55,7 +55,7 @@ def tranche(nom, forme, u0, u1, mats, faces, nphi=96, nu=20, dome=0, haut=False,
             q = C + (B - C) * k; q[:, 0] += sens * dome * (1 - k ** 2) ** .5 if dome else 0; G.append(q); T.append(np.stack([.5 + .495 * k * np.cos(ph), .5 + .495 * k * np.sin(ph)], 1))
         M.grille(np.array(G), np.array(T), m)
     if extra: extra(M)
-    return M.objet(nom, mats, haut)
+    return M.objet(nom, mats, haut, angle)
 
 def disque(n=768): y, x = (np.mgrid[0:n, 0:n] + .5) / n * 2 - 1; return x, y, np.hypot(x, y), np.arctan2(y, x)
 def peau(w=1024, h=512): y, x = (np.mgrid[0:h, 0:w] + .5); return x / w * 2 * pi, y / h * 2 - 1
@@ -141,25 +141,56 @@ for n in range(4):
         Q.grille(np.array(G), np.array([[(.5 + .495 * k * math.cos(t), .5 + .495 * k * math.sin(t)) for k in ks] for v in us]), 1)
     pepins([(E0, -1), (E1, 1)], lambda A, a0=a0, a1=a1: a0 + .16 < A < a1 - .16)(Q); Q.objet(f'pasteque_1{"abcd"[n]}', M)
 
-# ---------- ananas : cinq tranches et sa couronne ----------
-def losange(u, p):
-    a = p * 8 / (2 * pi); A, B = (a + u * 3.6) % 1 - .5, (a - u * 3.6) % 1 - .5; return np.maximum(np.abs(A), np.abs(B)) * 2
-def f_ananas(u, p): k = .66 * (1 - .34 * np.abs(u) ** 4.5) + .055 * (1 - losange(u, p) ** 2); return np.stack([u * 1.0, k * np.cos(p), k * np.sin(p)], 1)
-p, u = peau(1024, 768); d = losange(u, p); c = melange((.80, .47, .08), (.45, .40, .08), (d - .45) * 2.2); c = melange(c, (.22, .15, .04), (d - .86) * 9); c = melange(c, (.46, .22, .05), (1 - d / .22) * 1.2); c = melange(c, (.95, .66, .16), np.clip(np.sin(u * 60 + p * 3), 0, 1) * .15)
+# ---------- ananas : écailles bombées à pointe, cinq tranches et sa couronne ----------
+def yeux(u, p): a = p * 8 / (2 * pi); return (a + u * 3.6) % 1 - .5, (a - u * 3.6) % 1 - .5
+def ecart(u, p): A, B = yeux(u, p); return (np.abs(2 * A) ** 3 + np.abs(2 * B) ** 3) ** (1 / 3)   # 0 au centre d'une écaille, 1 au bord
+def corps(u): return .69 * np.clip(1 - np.abs(u + .04) ** 5.5 * .90, .04, 1) ** .5 * (1 - .05 * u)
+def f_ananas(u, p): k = corps(u) * (.985 + .11 * np.clip(1 - ecart(u, p) ** 2.2, 0, 1)); return np.stack([u * 1.0, k * np.cos(p), k * np.sin(p)], 1)
+p, u = peau(1024, 768); A, B = yeux(u, p); d = ecart(u, p); v = A - B
+c = melange((1, .70, .16), (.93, .50, .07), d * 1.1); c = melange(c, (.66, .62, .14), (u - .15) * .75); c = melange(c, (.70, .42, .07), (d - .74) / .20); c = melange(c, (.42, .25, .05), (d - .92) / .12); c = melange(c, (1, .82, .36), np.clip((v - .18) * 1.6, 0, .45) * (d < .8))
 x, y, r, a = disque(); fib = .5 + .5 * onde(a, r, ((38, 9), (61, 14), (97, 21), (150, 30)), 6); f = melange((.98, .64, .05), (1, .86, .32), fib); f = melange(f, (1, .93, .60), (.24 - r) / .04)
-oe = np.clip(1 - np.abs(r - .80) / .07, 0, 1) * np.clip(np.sin(a * 16) * 3 - 1.6, 0, 1); f = melange(f, (.72, .42, .08), oe * .7); f = melange(f, (.55, .36, .08), (r - .93) / .02)
-M = [mat('ananas_ecorce', .55, c), mat('ananas_tranche', .24, f)]; q = np.linspace(-1, 1, 6)
-for n in range(5): tranche(f'ananas_{n}', f_ananas, max(-.999, q[n]), min(.999, q[n + 1]) - .004, M, (1, 1), nphi=128, nu=13, haut=True)
+oe = np.clip(1 - np.abs(r - .80) / .07, 0, 1) * np.clip(np.sin(a * 16) * 3 - 1.6, 0, 1); f = melange(f, (.72, .42, .08), oe * .7); f = melange(f, (.62, .40, .08), (r - .955) / .02)
+br = (np.mgrid[0:64, 0:32][0] + .5) / 64; cb = melange((.72, .50, .12), (.50, .56, .16), br * 1.5); cb = melange(cb, (.86, .74, .36), (br - .72) / .2)
+M = [mat('ananas_ecorce', .42, c), mat('ananas_tranche', .24, f), mat('ananas_bractee', .45, cb)]
+def bract(M_, uc, pc, k=1.):   # petite pointe au milieu de l'écaille
+    G = []
+    for t in np.linspace(0, 1, 6):
+        L = []
+        for h in (-1, -.5, 0, .5, 1):
+            ub = uc + (-.055 + .125 * t) * k; dp = h * .115 * k * (1 - t ** 1.7) * (1 - .3 * (1 - t) ** 4); B = f_ananas(np.array([ub]), np.array([pc + dp]))[0]; e = .005 + .050 * t * t + .016 * (1 - h * h) * (1 - t) * (t > 0); q = B[1:] / np.linalg.norm(B[1:]); L.append((B[0], B[1] + q[0] * e, B[2] + q[1] * e))
+        G.append(L)
+    M_.grille(np.array(G), np.array([[(h / 4, t) for h in range(5)] for t in np.linspace(.02, .98, 6)]), 2)
+def bractees(n):
+    def g(M_):
+        for j in range(-7, 7):
+            if min(4, int((j / 7.2 + 1) / .4)) != n: continue
+            for s in range(16):
+                if (s - j) % 2 == 0: bract(M_, j / 7.2, (s + 1) * pi / 8)
+    return g
+q = np.linspace(-1, 1, 6)
+for n in range(5): tranche(f'ananas_{n}', f_ananas, max(-.999, q[n]), min(.999, q[n + 1]), M, (1, 1), nphi=160, nu=18, haut=True, extra=bractees(n), angle=80)
+# quartier posé sur le bord du gobelet : même fruit, mêmes textures. Pointe en bas, écorce en haut
+C = Maille(); PC, A0, EP, KQ = pi / 2, .60, .072, 1.13; ph = np.linspace(PC - A0, PC + A0, 41); us = np.linspace(-EP, EP, 9); ks = np.linspace(.20, 1, 14); axe = lambda v: np.array([v, 0, 0])
+C.grille(np.array([f_ananas(np.full(41, v), ph) for v in us]), np.array([[(t / (2 * pi), (v + 1) / 2) for t in ph] for v in us]), 0)
+for v in (-EP, EP): B = f_ananas(np.full(41, v), ph); C.grille(np.array([axe(v) + (B - axe(v)) * k for k in ks]), np.array([np.stack([.5 + .495 * k * np.cos(ph), .5 + .495 * k * np.sin(ph)], 1) for k in ks]), 1)
+for t in (ph[0], ph[-1]): C.grille(np.array([[axe(v) + (f_ananas(np.array([v]), np.array([t]))[0] - axe(v)) * k for k in ks] for v in us]), np.array([[(.5 + .495 * k * math.cos(t + v * 2), .5 + .495 * k * math.sin(t + v * 2)) for k in ks] for v in us]), 1)
+C.grille(np.array([axe(v) + (f_ananas(np.full(41, v), ph) - axe(v)) * ks[0] for v in us]), np.array([[(.5 + .1 * math.cos(t), .5 + .1 * math.sin(t) + v * .3) for t in ph] for v in us]), 1)
+for j in (-1, 0, 1):
+    for s in range(16):
+        if (s - j) % 2 == 0 and abs((s + 1) * pi / 8 - PC) < A0 * .95: bract(C, j / 7.2 * .55, (s + 1) * pi / 8, .62)
+for e in (-EP - .003, EP + .003):   # l'entaille où passe la paroi du gobelet
+    C.grille(np.array([[(e, l * w_, z) for l in (-1, 1)] for z, w_ in ((.152, .020), (.25, .018), (.395, .015), (.41, .004))]), np.zeros((4, 2, 2)), 3)
+C.v = [(v[1] * KQ, v[0] * KQ, v[2] * KQ) for v in C.v]; C.objet('quartier', M + [mat('ananas_fente', .5, c=(.36, .13, .005))], angle=75)
 C = Maille()
-for n in range(46):
-    k = n / 45; A = n * 2.39996; L, l, ouv = .62 + .5 * k - .25 * k ** 3, .11 - .03 * k, 1.25 - 1.12 * k; m = 10; P = np.zeros((m, 5, 3)); z, R = 0, .16 * (1 - k)
+for n in range(52):
+    k = n / 51; A = n * 2.39996; L, l = .52 + .62 * k - .26 * k ** 3, .125 - .04 * k; ouv = 1.42 - 1.30 * k ** .85; m = 12; P = np.zeros((m, 5, 3)); z, R = -.04, .20 * (1 - k)
     for j in range(m):
-        t = j / (m - 1); an = ouv * (1 - .55 * t) + .75 * t * t * (1 - k); 
+        t = j / (m - 1); an = ouv * (1 - .62 * min(1, t * 1.6)) + 1.10 * t ** 2.2 * (1 - .75 * k)
         for h in range(5):
-            s = h / 2 - 1; la = l * (1 - t ** 1.8) * s; cr = .035 * s * s * (1 - t); P[j, h] = (z + math.sin(an) * cr + .96, (R - math.cos(an) * cr) * math.cos(A) - la * math.sin(A), (R - math.cos(an) * cr) * math.sin(A) + la * math.cos(A))
+            s = h / 2 - 1; la = l * (1 - t ** 2.1) * (.8 + .35 * math.sin(pi * min(1, t * 1.7))) * s; cr = .05 * s * s * (1 - .6 * t); P[j, h] = (z + math.sin(an) * cr + .96, (R - math.cos(an) * cr) * math.cos(A) - la * math.sin(A), (R - math.cos(an) * cr) * math.sin(A) + la * math.cos(A))
         z += math.cos(an) * L / m; R += math.sin(an) * L / m
     C.grille(P, np.array([[(h / 4, j / (m - 1)) for h in range(5)] for j in range(m)]), 0)
-yy, xx = (np.mgrid[0:128, 0:64] + .5); v = melange((.13, .30, .10), (.42, .58, .26), yy / 128 * .9 + .15 * np.sin(xx * 1.4)); C.objet('ananas_c', [mat('ananas_feuille', .5, v)], haut=True, angle=80)
+yy, xx = (np.mgrid[0:128, 0:64] + .5); v = melange((.10, .36, .13), (.46, .68, .26), yy / 128 * .95); v = melange(v, (.60, .78, .36), np.exp(-((xx / 64 - .5) / .07) ** 2) * .45); C.objet('ananas_c', [mat('ananas_feuille', .42, v)], haut=True, angle=80)
 bpy.ops.wm.save_as_mainfile(filepath=os.path.join(ICI, 'fruits.blend'))
 bpy.ops.export_scene.gltf(filepath=os.path.join(ICI, 'fruits.glb'), export_format='GLB')
 

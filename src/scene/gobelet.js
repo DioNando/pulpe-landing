@@ -75,8 +75,8 @@ export async function creerGobelet({ canvas, base, ui, calme, image }) {
   liquide.position.y = (H + FOND) / 2; liquide.renderOrder = 1; g.add(liquide);
 
   const paille = habille(noeud('paille'), 2, dedans({ clearcoat: .3 })); g.add(paille);
-  const quartier = habille(noeud('ananas'), 2, dedans({ clearcoat: .6, clearcoatRoughness: .25 }));
-  quartier.position.set(-.80, 2.06, .28); quartier.rotation.set(0, -.62, .30); g.add(quartier);
+  const quartier = habille(entiers.children.find((o) => o.name === 'quartier'), 2, dedans({ side: 2, clearcoat: .6, clearcoatRoughness: .25 }));
+  quartier.position.set(-.875, 1.90, .32); quartier.rotation.set(0, .35, .125); g.add(quartier);   // à cheval sur le bord : son plan passe par l'axe du gobelet
   const menthe = habille(noeud('menthe'), 2, dedans({ side: 2, sheen: .4, sheenColor: new Color(.3, .8, .3) })); g.add(menthe);
 
   const flot = creerFlottants(), fruits = { mangue: [], litchi: [], pasteque: [] }, glacons = [];
@@ -186,7 +186,7 @@ export async function creerGobelet({ canvas, base, ui, calme, image }) {
       D.position.set(x + Math.sin(ms / 400 + i) * .008, b.y, z); D.rotation.set(0, 0, 0); D.scale.setScalar(b.s); D.updateMatrix(); bulles.setMatrixAt(i, D.matrix); }); bulles.instanceMatrix.needsUpdate = true;
     // la menthe flotte contre la paille
     const garni = (d) => { const t = 1 - clamp(pose.garni * 1.5 - d, 0, 1); return t * t * 4.2; };    // l'un après l'autre, par le haut
-    paille.position.set(garni(0) * .26, garni(0), 0); paille.visible = pose.garni > .01; quartier.position.y = 2.06 + garni(.25); quartier.visible = menthe.visible = paille.visible;
+    paille.position.set(garni(0) * .26, garni(0), 0); paille.visible = pose.garni > .01; quartier.position.y = 1.90 + garni(.25); quartier.visible = menthe.visible = paille.visible;
     menthe.position.set(.02, Math.max(surface(.02, .30) + .05, .5) + garni(.5), .30);
     // le filet ne coule que si le niveau monte vraiment
     jet = damp(jet, pose.zone === 'jus' && pose.niveau < .995 ? clamp(elanN * 5, 0, 1) : 0, 9, dt); filet.visible = jet > .03;

@@ -96,35 +96,6 @@ P = np.array(V).reshape(nu, nv + 1, 3); v, f = grille(P, fu=True); objet('litchi
 def goutte(ech, n=14, m=10): return np.array([[(ech * math.sin(pi * j / m) * math.cos(2 * pi * i / n) * .72, ech * math.sin(pi * j / m) * math.sin(2 * pi * i / n) * .45, ech * (math.cos(pi * j / m) + .25 * math.cos(pi * j / m) ** 2)) for j in range(m + 1)] for i in range(n)])
 v, f = grille(goutte(.040), fu=True); objet('graine', v, f, [mat('graine', (.012, .008, .010), .18)])
 
-# ---------- quartier d'ananas posé sur le bord ----------
-def texture_ananas(n=512):
-    y, x = np.mgrid[0:n, 0:n] / n; r = np.hypot(x - .5, y); a = np.arctan2(x - .5, y); rng = np.random.default_rng(3)
-    fib = sum(np.sin(a * k + rng.random() * 6 + 1.5 * np.sin(r * q)) for k, q in ((38, 9), (61, 14), (97, 21), (150, 30))) / 4
-    t = np.clip(.5 + .5 * fib, 0, 1)[..., None]; c = np.array([.98, .62, .05]) * (1 - t) + np.array([1, .86, .30]) * t
-    coeur = np.clip((.26 - r) / .05, 0, 1)[..., None]; c = c * (1 - coeur) + np.array([1, .92, .55]) * coeur
-    yeux = np.clip(1 - np.abs(r - .86) / .05, 0, 1) * np.clip(np.sin(a * 26) * 2 - .8, 0, 1); c = c * (1 - .45 * yeux[..., None])
-    px = np.ones((n, n, 4), np.float32); px[..., :3] = c; im = bpy.data.images.new('ananas', n, n); im.pixels.foreach_set(px.ravel()); im.pack(); return im
-A, RA, E = math.radians(33), .82, .062
-def bord(r0, r1, a0, a1, n=26): return [(r0 * math.sin(a0), r0 * math.cos(a0)), (r0 * math.sin(a1), r0 * math.cos(a1))] + [(r1 * math.sin(a1 + (a0 - a1) * k / n), r1 * math.cos(a1 + (a0 - a1) * k / n)) for k in range(n + 1)]
-b = bord(.16, RA, -A, A); cx, cy = np.mean(b, axis=0); anneaux = [(-E, .93), (-E * .55, 1), (E * .55, 1), (E, .93)]; V = []; UV = []
-for z, k in anneaux:
-    for x, y in b: V.append((cx + (x - cx) * k, z, cy + (y - cy) * k)); UV.append((.5 + V[-1][0] / 1.0 * .95, V[-1][2] / RA * .95))
-n = len(b); F = [(i * n + j, i * n + (j + 1) % n, (i + 1) * n + (j + 1) % n, (i + 1) * n + j) for i in range(3) for j in range(n)] + [list(range(n)), list(range(3 * n, 4 * n))[::-1]]
-chair = mat('ananas', (1, .7, .1), .3, texture_ananas()); ecorce = mat('ecorce', (.42, .20, .035), .6); piquant = mat('piquant', (.16, .24, .05), .6)
-idx = [int(k < 3 * n and 2 <= k % n < n - 1) for k in range(len(F))]
-for i in range(9):                       # écailles de l'écorce
-    for j in range(2):
-        a = -A + (i + .5 + .5 * (j % 2)) / 9.5 * 2 * A; c = Vector((math.sin(a) * RA, (j - .5) * E * 1.15, math.cos(a) * RA)); N = Vector((math.sin(a), 0, math.cos(a))); T = Vector((math.cos(a), 0, -math.sin(a)))
-        for e, h, m, dec in ((.074, .040, 1, -.008), (.017, .05, 2, .026)):
-            b0 = len(V); q = 5 if e > .03 else 3
-            for s in range(q + 1):
-                w = pi / 2 * s / q
-                for k in range(10):
-                    t = 2 * pi * k / 10; p = c + N * (dec + h * math.sin(w)) + (T * math.cos(t) + Vector((0, 1, 0)) * math.sin(t) * .8) * e * math.cos(w); V.append(tuple(p)); UV.append((.5, .9))
-            for s in range(q):
-                for k in range(10): F.append((b0 + s * 10 + k, b0 + s * 10 + (k + 1) % 10, b0 + s * 10 + 10 + (k + 1) % 10, b0 + s * 10 + 10 + k)); idx.append(m)
-objet('ananas', V, F, [chair, ecorce, piquant], idx, UV, 45)
-
 # ---------- menthe ----------
 V, F, UV = [], [], []
 for q, (rot, lg, inc) in enumerate(((0, .52, .5), (2.2, .46, .75), (4.2, .40, .6), (1.1, .26, 1.05), (3.3, .24, 1.1))):

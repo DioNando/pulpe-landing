@@ -22,6 +22,5 @@ export function composer(choix) {
   const cles = Object.keys(FRUITS).filter((c) => choix.includes(c)), f = cles.map((c) => FRUITS[c]), [nom, page] = NOMS[cles.map((c) => c[0]).join('')];
   const jus = f.length === 1 ? f[0].jus : f.length === 2 ? [f[0].vif, moyenne(f[0].vif, f[1].vif), f[1].vif] : f.map((x) => x.vif);
   const dedans = f.length === 1 ? f[0].dedans : { mangue: cles.includes('mangue') ? 3 : 0, litchi: cles.includes('litchi') ? 3 : 0, pasteque: cles.includes('pasteque') ? 2 : 0 };
-  const n = f.map((x) => x.nom.toLowerCase()), couches = n.length === 1 ? `${f[0].nom}, du fond jusqu’en haut.` : `${f[0].nom} au fond, ${n.length === 3 ? `${n[1]} au milieu, ` : ''}${n.at(-1)} sur le dessus.`;
-  return { nom, couches, jus, dedans, graines: cles.includes('pasteque') ? (f.length === 1 ? 34 : 24) : 0, densite: f.reduce((s, x) => s + x.densite, 0) / f.length, fond: page.fond, mot: page.mot, encre: page.encre };
+  return { nom, noms: f.map((x) => x.nom), jus, dedans, graines: cles.includes('pasteque') ? (f.length === 1 ? 34 : 24) : 0, densite: f.reduce((s, x) => s + x.densite, 0) / f.length, fond: page.fond, mot: page.mot, encre: page.encre };
 }

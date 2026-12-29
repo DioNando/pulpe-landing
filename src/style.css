@@ -26,6 +26,35 @@ h1.releve{opacity:0}
 .etape{height:150svh}
 .gorgee{height:240svh}
 .texte{position:sticky;top:66svh;padding:0 var(--marge);width:min(100%,40rem);display:grid;gap:.9rem}
+.texte span{display:block}
+.couches{list-style:none;padding:0;display:flex;flex-direction:column-reverse;gap:.35rem;font:400 clamp(1.5rem,2.5vw,2.4rem)/1.1 "Bagel Fat One",sans-serif}
+.couches li{display:flex;align-items:center;gap:.8rem}
+.couches li::before{content:"";width:1.25em;height:1.25em;background:var(--couche);border-radius:58% 42% 47% 53%/46% 57% 43% 54%}
+/* une fois la 3D là, chaque texte a sa place à l'écran ; --loin le fait venir puis repartir */
+.anime .texte{position:fixed;top:auto;bottom:9svh;left:0;translate:calc(var(--loin,1)*var(--dx,0px)) calc(var(--loin,1)*var(--dy,60px));pointer-events:none}
+.anime .couches li{opacity:0;translate:0 1.2rem;transition:opacity .3s,translate .5s cubic-bezier(.3,1.7,.5,1)}
+.anime .couches li.verse{opacity:1;translate:0 0}
+@media (min-width:821px){
+  .nom-mangue,.nom-pasteque{top:33%;font-size:min(29vw,52svh)}
+  .nom-litchi{top:74%}
+  .nom-ananas{top:50%;left:1vw;font-size:min(26vw,46svh);writing-mode:vertical-rl}
+  .anime .t-litchi{left:54vw;width:42vw;padding:0;top:13svh;bottom:auto;--dy:-70px}
+  .anime .t-litchi h2{font-size:clamp(2.6rem,min(6.2vw,13svh),6.4rem)}
+  .anime .t-pasteque,.anime .t-gorgee{width:100%;height:100svh;bottom:0;padding:0;display:block;--dy:0px}
+  .anime .t-pasteque>*,.anime .t-pasteque span,.anime .t-gorgee>*{position:absolute}
+  .anime .t-pasteque h2{inset:0}
+  .anime .t-pasteque span:first-child{left:var(--marge);bottom:9svh;width:min-content;translate:calc(var(--loin,1)*-120px) 0}
+  .anime .t-pasteque span:last-child{left:77vw;bottom:calc(9svh + 6.4rem);translate:calc(var(--loin,1)*120px) 0}
+  .anime .t-pasteque p{left:77vw;bottom:9svh;height:5.4rem;width:19vw;translate:calc(var(--loin,1)*120px) 0}
+  .anime .t-ananas{left:63vw;width:35vw;padding:0;top:36svh;bottom:auto;--dy:140px}
+  .anime :is(.t-glace,.t-jus,.t-remue){width:56vw;top:50%;bottom:auto;gap:1.4rem;margin-top:-13vw}
+  .anime :is(.t-glace,.t-jus,.t-remue) h2{font-size:min(8.6vw,19svh);line-height:.95}
+  .anime .t-glace{--dy:-160px}
+  .anime .t-jus{--dy:120px}
+  .anime .t-remue{--dy:0px;--dx:-160px}
+  .anime .t-gorgee h2{font-size:min(3.7vw,4.6rem);left:var(--marge);top:38svh;translate:calc(var(--loin,1)*-120px) 0}
+  .anime .t-gorgee p{left:74vw;top:calc(38svh + .6rem);width:20vw;translate:calc(var(--loin,1)*120px) 0}
+}
 .choix{height:190svh}
 .panneau{position:sticky;top:0;height:100svh;min-height:520px;margin-left:auto;width:min(50%,44rem);padding-right:var(--marge);display:grid;align-content:center;justify-items:start;gap:1rem}
 .servi{display:flex;flex-wrap:wrap;align-items:center;gap:1rem 1.6rem;margin-top:.8rem}
@@ -46,20 +75,12 @@ label input:checked + .fruit .entier{opacity:0;scale:.6;rotate:50deg}
 @media (hover:hover){label:not(.bloque):hover .fruit i{scale:1.07}label:not(.bloque):hover input:not(:checked) + .fruit .entier{rotate:-10deg}}
 label:not(.bloque):active .fruit i{scale:.93}
 label.bloque{cursor:not-allowed}
-.jus{position:relative;flex:none;height:4.75rem;padding:.7rem 3.1rem 0 2.2rem;border:0;background:none;color:#2a0b12;font:400 1.6rem/1 "Bagel Fat One",sans-serif;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:scale .4s cubic-bezier(.3,1.9,.5,1),rotate .4s cubic-bezier(.3,1.9,.5,1)}
-.jus svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.jus{position:relative;flex:none;overflow:hidden;height:3.7rem;padding:.1rem 2rem 0;border:2.5px solid var(--encre);border-radius:999px;background:#fff8ec;color:#2a0b12;font:400 1.55rem/1 "Bagel Fat One",sans-serif;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:scale .4s cubic-bezier(.3,1.9,.5,1),rotate .4s cubic-bezier(.3,1.9,.5,1)}
+.jus svg{position:absolute;inset:0;width:100%;height:100%}
 .jus span{position:relative;display:block;white-space:nowrap}
 .jus b{display:inline-block;font-weight:400}
 .jus stop{transition:stop-color .9s}
-.plastique{fill:#fff;fill-opacity:.5}
-.paroi{fill:none;stroke:#fff;stroke-width:2.5;stroke-linejoin:round}
-.reflet{fill:none;stroke:#fff;stroke-width:4;stroke-linecap:round;opacity:.65}
-.levre{fill:#fff}
-.liquide{fill-opacity:.93}
-.paille path{fill:none;stroke:#fff;stroke-width:8.5;stroke-linejoin:round}
-.paille path + path{stroke:#e0244f;stroke-dasharray:6 6}
-.fin .paille path:first-child{stroke:#fffaf0}
-.fin .paroi{stroke:#d9bfa6}.fin .levre{fill:#d9bfa6}
+.jus:focus-visible{border-radius:999px}
 .jus:hover{rotate:-2deg}
 .jus:active{scale:.94;rotate:2deg}
 :focus-visible,label input:focus-visible + span{outline:3px solid var(--encre);outline-offset:5px;border-radius:.8rem}
@@ -68,16 +89,21 @@ label.bloque{cursor:not-allowed}
   .bas{bottom:1.75rem}
   .nom{top:12%;font-size:min(34vw,20svh)}
   .texte{top:72svh;gap:.5rem}
+  .anime .texte{top:72svh;bottom:auto}
+  .anime .t-litchi{left:auto;right:0;text-align:right;justify-items:end;--dx:60px;--dy:0px}
+  .anime .t-pasteque{text-align:center;justify-items:center;width:100%}
+  .anime .t-ananas{--dx:-60px;--dy:0px}
+  .anime .t-jus{grid-template-columns:auto 1fr;column-gap:1.5rem}.anime .t-jus p{grid-row:2;grid-column:1}.anime .couches{grid-row:1/3;grid-column:2;font-size:1.25rem;gap:.2rem;align-self:start}
   .panneau{width:100%;padding:0 var(--marge) 1.5rem;align-content:end;gap:.6rem}
   .panneau h2{font-size:2rem}
   .servi{width:100%;flex-wrap:nowrap;justify-content:space-between;margin-top:1.3rem}
   .resultat{font-size:1.9rem}
   fieldset{width:100%;grid-template-columns:repeat(4,1fr);gap:.5rem;margin-top:.2rem}
   .fruit{font-size:.95rem;gap:.25rem}
-  .jus{height:4rem;font-size:1.3rem;padding:.6rem 2.6rem 0 1.9rem}
+  .jus{height:3.3rem;font-size:1.3rem;padding:.1rem 1.6rem 0}
 }
 .sans3d .fond,.sans3d canvas{display:none}
 .sans3d .etape,.sans3d .choix{height:auto;padding:5rem 0}
 .sans3d .texte,.sans3d .panneau{position:static;height:auto;min-height:0}
 .sans3d .fin{height:auto;min-height:14rem}
-@media (prefers-reduced-motion:reduce){.nappe i{animation:none}.fruit i,.fruit i::before,.fruit img,.jus{transition:none}}
+@media (prefers-reduced-motion:reduce){.nappe i{animation:none}.fruit i,.fruit i::before,.fruit img,.jus,.couches li{transition:none}.anime .texte,.anime .texte *{translate:none!important}}
