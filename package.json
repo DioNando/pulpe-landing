@@ -1,0 +1,22 @@
+{
+  "name": "pulpe-landing",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "modele": "gltf-transform optimize modele/pulpe.glb public/pulpe.glb --compress meshopt --texture-compress webp --simplify false --join false --flatten false --instance false --palette false --prune-attributes false && gltf-transform optimize modele/fruits.glb public/fruits.glb --compress meshopt --texture-compress webp --simplify false --join false --flatten false --instance false --palette false --prune-attributes false"
+  },
+  "dependencies": {
+    "@fontsource-variable/figtree": "^6.0.0",
+    "@fontsource/bagel-fat-one": "^6.0.1",
+    "three": "^0.188.0",
+    "vue": "^3.5.48"
+  },
+  "devDependencies": {
+    "@gltf-transform/cli": "^4.5.1",
+    "@vitejs/plugin-vue": "^6.1.2",
+    "vite": "^8.4.6"
+  }
+}

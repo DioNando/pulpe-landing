@@ -1,0 +1,7 @@
+node_modules/
+dist/
+.env*
+modele/*.blend
+modele/*.blend1
+modele/*.glb
+modele/*.ttf
