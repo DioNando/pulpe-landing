@@ -1,6 +1,9 @@
 <script setup>
 import { computed, onMounted, onUnmounted, reactive, ref, shallowReactive, useTemplateRef, watchEffect } from 'vue';
 import { composer, FRUITS, PAGES } from './parfums';
+import BoutonJus from './composants/BoutonJus.vue';
+
+const images = import.meta.glob('./vignettes/*.webp', { eager: true, import: 'default' }), vignette = (cle, etat) => images[`./vignettes/${cle}-${etat}.webp`];
 
 const ETAPES = [
   { cle: 'mangue', titre: 'On garde les joues', texte: 'Une grande tranche de chaque côté du noyau, quadrillée puis taillée en cubes.' },
@@ -75,7 +78,7 @@ onUnmounted(() => { parti = true; gobelet?.detruire(); });
         <h1 :class="{ releve: etat.pret }">Pulpe</h1>
         <div ref="accueil" class="bas">
           <p>Un cocktail de fruits, préparé sous vos yeux.</p>
-          <button v-if="!etat.sans3d" type="button" @click="ui.secousses++">Secouer</button>
+          <BoutonJus v-if="!etat.sans3d" texte="Secouer" :jus="compo.jus" @click="ui.secousses++" />
         </div>
       </section>
 
@@ -95,12 +98,12 @@ onUnmounted(() => { parti = true; gobelet?.detruire(); });
             <legend>Fruits du cocktail</legend>
             <label v-for="(f, cle) in FRUITS" :key="cle" :class="{ bloque: bloque(cle) }">
               <input type="checkbox" :checked="choix.includes(cle)" :disabled="bloque(cle)" @change="basculer(cle)">
-              <span><i :style="{ background: `linear-gradient(${f.jus[2]},${f.jus[0]})` }"></i>{{ f.nom }}</span>
+              <span class="fruit" :style="{ '--flaque': f.jus[2] }"><i><img class="entier" :src="vignette(cle, 'entier')" alt="" width="288" height="288"><img class="coupe" :src="vignette(cle, 'coupe')" alt="" width="288" height="288"></i>{{ f.nom }}</span>
             </label>
           </fieldset>
           <div class="servi">
             <p class="resultat" aria-live="polite">{{ compo.nom }}</p>
-            <button v-if="!etat.sans3d" type="button" class="plein" @click="ui.secousses++">Secouer</button>
+            <BoutonJus v-if="!etat.sans3d" texte="Secouer" :jus="compo.jus" @click="ui.secousses++" />
           </div>
         </div>
       </section>
@@ -112,7 +115,7 @@ onUnmounted(() => { parti = true; gobelet?.detruire(); });
       <section data-cle="fin" class="fin">
         <div class="bas">
           <h2>Plus une goutte</h2>
-          <button type="button" class="plein" @click="resservir">Resservir</button>
+          <BoutonJus texte="Resservir" :jus="compo.jus" :niveau=".16" :survol=".82" @click="resservir" />
         </div>
       </section>
     </main>
