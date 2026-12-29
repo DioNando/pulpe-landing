@@ -79,12 +79,14 @@ export async function creerGobelet({ canvas, base, ui, calme, image }) {
   quartier.position.set(-.80, 2.06, .28); quartier.rotation.set(0, -.62, .30); g.add(quartier);
   const menthe = habille(noeud('menthe'), 2, dedans({ side: 2, sheen: .4, sheenColor: new Color(.3, .8, .3) })); g.add(menthe);
 
-  const flot = creerFlottants(), fruits = { mangue: [], litchi: [] }, glacons = [];
+  const flot = creerFlottants(), fruits = { mangue: [], litchi: [], pasteque: [] }, glacons = [];
   const poser = (nom, r, densite, faire, x, y, z) => { const h = habille(noeud(nom).clone(), 2, faire); g.add(h); return flot.ajouter(h, r, densite, x, y, z); };
   const glace = dedans({ color: 0x0b1013, roughness: .05, ior: 1.31, clearcoat: 1, side: FrontSide }, { vitre: 1.25 });
   for (let i = 0; i < 5; i++) { const c = poser(`glacon_${i % 3}`, .235, .82, glace, Math.cos(i * 2.4) * .4, 1.2 + i * .25, Math.sin(i * 2.4) * .4); c.objet.traverse((m) => { if (m.isMesh) m.renderOrder = 3; }); glacons.push(c); }
   for (let i = 0; i < 5; i++) fruits.mangue.push(poser('mangue', .165, i < 2 ? .97 : 1.12, dedans({ clearcoat: .9, clearcoatRoughness: .12 }), Math.cos(i * 1.9) * .4, .4 + i * .3, Math.sin(i * 1.9) * .4));
   for (let i = 0; i < 4; i++) fruits.litchi.push(poser('litchi', .195, i < 2 ? .98 : 1.1, dedans({ clearcoat: 1, clearcoatRoughness: .08, sheen: .5, sheenColor: new Color(1, .75, .7) }), Math.cos(i * 2.1 + 1) * .4, .5 + i * .3, Math.sin(i * 2.1 + 1) * .4));
+
+  for (let i = 0; i < 4; i++) fruits.pasteque.push(poser('mangue', .165, i < 2 ? .97 : 1.1, (m) => dedans({ color: 0xe8132c, clearcoat: .9, clearcoatRoughness: .12 })({ name: 'pasteque', roughness: m.roughness, map: null }), Math.cos(i * 2 + .5) * .4, .6 + i * .3, Math.sin(i * 2 + .5) * .4));
 
   /* --- graines et bulles : une seule géométrie chacune --- */
   const src = noeud('graine'), NG = 90, NB = 46, D = new Object3D(), M = new Matrix4();
@@ -139,8 +141,8 @@ export async function creerGobelet({ canvas, base, ui, calme, image }) {
   charger(compo, true);
   const remplir = () => {
     const n = Math.round(pose.glace * glacons.length); glacons.forEach((c, i) => flot.viser(c, i < n));
-    let k = 0; const total = compo.dedans.mangue + compo.dedans.litchi, m = Math.round(pose.morceaux * total);
-    for (const [nom, liste] of Object.entries(fruits)) liste.forEach((c, i) => flot.viser(c, i < compo.dedans[nom] && k++ < m));
+    let k = 0; const total = Object.values(compo.dedans).reduce((a, b) => a + b, 0), m = Math.round(pose.morceaux * total);
+    for (const [nom, liste] of Object.entries(fruits)) liste.forEach((c, i) => flot.viser(c, i < (compo.dedans[nom] ?? 0) && k++ < m));
   };
   const amorti = (o, d, vise, k, c, dt) => { d.x += ((vise.x - o.x) * k - d.x * c) * dt; d.y += ((vise.y - o.y) * k - d.y * c) * dt; o.x += d.x * dt; o.y += d.y * dt; };
   const vise = new Vector2(), zero = new Vector2(), tmp = new Vector3(), tan = Math.tan(MathUtils.degToRad(camera.fov / 2));
@@ -179,7 +181,7 @@ export async function creerGobelet({ canvas, base, ui, calme, image }) {
     // graines en suspension : elles tournent doucement et suivent le niveau
     graines = damp(graines, compo.graines * pose.morceaux, 3, dt); grains.visible = graines > .5 && niveau > .3; bulles.visible = niveau > .3;
     if (grains.visible) { G.forEach((s, i) => { s.a += dt * (.12 + energie * 40) * s.v; const y = FOND + .06 + (s.y + Math.sin(ms / 1900 + s.t) * .02) * (niveau - .18), R = (R0 + K * y - .05) * s.r, x = Math.cos(s.a) * R, z = Math.sin(s.a) * R;
-      D.position.set(x, Math.min(y, surface(x, z) - .04), z); D.rotation.set(s.t + ms / 3000 * s.v, s.a, s.t); D.scale.setScalar(clamp(graines - i, 0, 1) * 1.05 + 1e-4); D.updateMatrix(); grains.setMatrixAt(i, M.multiplyMatrices(D.matrix, src.matrix)); }); grains.instanceMatrix.needsUpdate = true; }
+      D.position.set(x, Math.min(y, surface(x, z) - .04), z); D.rotation.set(s.t + ms / 3000 * s.v, s.a, s.t); D.scale.setScalar(clamp(graines - i, 0, 1) * 1.45 + 1e-4); D.updateMatrix(); grains.setMatrixAt(i, M.multiplyMatrices(D.matrix, src.matrix)); }); grains.instanceMatrix.needsUpdate = true; }
     B.forEach((b, i) => { b.y += dt * b.v * (1 + energie * 60); const R = (R0 + K * b.y) * b.r, x = Math.cos(b.a) * R, z = Math.sin(b.a) * R, s = surface(x, z); if (b.y > s - .01 || b.y < FOND) { b.y = FOND + .02; b.a = Math.random() * 6.28; }
       D.position.set(x + Math.sin(ms / 400 + i) * .008, b.y, z); D.rotation.set(0, 0, 0); D.scale.setScalar(b.s); D.updateMatrix(); bulles.setMatrixAt(i, D.matrix); }); bulles.instanceMatrix.needsUpdate = true;
     // la menthe flotte contre la paille

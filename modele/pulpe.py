@@ -92,7 +92,7 @@ for i in range(nu):
         V.append(q * .195 * r)
 P = np.array(V).reshape(nu, nv + 1, 3); v, f = grille(P, fu=True); objet('litchi', v, f, [mat('litchi', (.98, .86, .82), .16)])
 
-# ---------- graine de passion dans sa pulpe ----------
+# ---------- pépin de pastèque ----------
 def goutte(ech, n=14, m=10): return np.array([[(ech * math.sin(pi * j / m) * math.cos(2 * pi * i / n) * .72, ech * math.sin(pi * j / m) * math.sin(2 * pi * i / n) * .45, ech * (math.cos(pi * j / m) + .25 * math.cos(pi * j / m) ** 2)) for j in range(m + 1)] for i in range(n)])
 v, f = grille(goutte(.040), fu=True); objet('graine', v, f, [mat('graine', (.012, .008, .010), .18)])
 

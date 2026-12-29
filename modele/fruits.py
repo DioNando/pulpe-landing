@@ -106,25 +106,40 @@ for n, s in ((0, 1), (2, -1)): coque(f'litchi_{n}', s).objet(f'litchi_{n}', M, a
 def f_litchi(u, p): k = np.sqrt(np.clip(1 - u * u, 0, 1)); h = .90 + .012 * np.sin(p * 3 + u * 4) - .018 * np.exp(-((np.abs(p - 1.2)) / .06) ** 2); return np.stack([u * .87, k * np.cos(p) * h, k * np.sin(p) * h * 1.03], 1)
 tranche('litchi_1', f_litchi, -1, 1, [mat('litchi_chair', .14, c=(.95, .86, .82))], (0, 0), nu=44)
 
-# ---------- fruit de la passion ----------
-def f_passion(u, p): k = np.sqrt(np.clip(1 - u * u, 0, 1)); h = 1 + .010 * np.sin(p * 5 + u * 7) + .008 * np.sin(p * 9 - u * 11); return np.stack([u * h, k * np.cos(p) * h * .96, k * np.sin(p) * h * .96], 1)
-p, u = peau(); c = melange((.20, .035, .14), (.42, .07, .22), .5 + .6 * onde(p, u, ((2, 3), (4, -5), (7, 6), (3, 9)), 4)); c = melange(c, (.72, .45, .50), points(p, u, 1300, .8, 2.4) * .55)
-x, y, r, a = disque(); w = .80 + .012 * np.sin(a * 7) + .010 * np.sin(a * 13 + 1); f = melange((.98, .55, .02), (1, .78, .12), .5 + .5 * onde(a, r, ((6, 9), (9, -14), (14, 21)), 5)); f = melange(f, (.98, .86, .80), (r - w) / .02); f = melange(f, (.86, .30, .42), (r - .93) / .02); f = melange(f, (.28, .05, .16), (r - .975) / .01)
-M = [mat('passion_peau', .42, c), mat('passion_coupe', .16, f), mat('passion_graine', .16, c=(.012, .008, .012)), mat('passion_pulpe', .08, c=(1, .46, .01))]
-def graines(sens):
-    def f(M):
-        k = 0
-        for j in range(400):
-            if k >= 34: break
-            R = .74 * math.sqrt((k + .5) / 34); A = k * 2.39996; y0, z0 = R * math.cos(A), R * math.sin(A); al = A + rng.normal() * .35; k += 1
-            for e, m, dx in ((1.0, 3, .0), (.62, 2, .062)):
-                nb, na = 9, 15; P = np.zeros((nb, na, 3))
-                for q in range(nb):
-                    for t in range(na):
-                        th, fi = pi * q / (nb - 1), 2 * pi * t / (na - 1); L, l = .125 * e * math.cos(th), .078 * e * math.sin(th) * math.cos(fi); P[q, t] = (-sens * (dx + .062 * e * math.sin(th) * math.sin(fi)), y0 + L * math.cos(al) - l * math.sin(al), z0 + L * math.sin(al) + l * math.cos(al))
-                M.grille(P, np.zeros((nb, na, 2)), m)
-    return f
-tranche('passion_0', f_passion, -1, -.001, M, (1, 1), nu=26, dome=-.03, extra=graines(-1)); tranche('passion_2', f_passion, .001, 1, M, (1, 1), nu=26, dome=-.03, extra=graines(1))
+# ---------- pastèque : deux moitiés, et entre elles une tranche coupée en quartiers ----------
+def f_past(u, p): k = np.clip(1 - np.abs(u) ** 2.2, 0, 1) ** .5; h = .94 * (1 + .006 * np.sin(p * 10)); return np.stack([u * 1.10, k * np.cos(p) * h, k * np.sin(p) * h], 1)
+p, u = peau(1536, 768); dents = .30 * onde(p, u, ((3, 17), (5, -29), (2, 41), (7, 53)), 2) + .10 * onde(p, u, ((19, 71), (31, -97)), 1)
+bande = np.cos(p * 10 + dents * 5.5) + .35 * dents; c = melange((.36, .60, .16), (.028, .15, .045), (bande + .10) / .28); c = melange(c, (.62, .78, .32), np.clip(-bande - .72, 0, 1) * 1.5); c = melange(c, (.05, .22, .06), points(p, u, 1500, .8, 2.6) * .45); c = melange(c, (.30, .38, .12), (np.abs(u) - .955) / .03)
+x, y, r, a = disque(1024); grain = .5 + .5 * onde(a, r, ((23, 31), (41, -47), (67, 83), (13, 19)), 3); w = .845 + .008 * np.sin(a * 6) + .006 * np.sin(a * 17 + 1)
+f = melange((.86, .035, .06), (.97, .15, .13), grain * .9); f = melange(f, (1, .30, .24), np.clip(np.sin(a * 6 + .6) - .55, 0, 1) * np.clip(1 - np.abs(r - .42) / .32, 0, 1) * .8); f = melange(f, (.99, .42, .34), (r - w + .06) / .06); f = melange(f, (.96, .95, .80), (r - w) / .035); f = melange(f, (.62, .80, .36), (r - .925) / .03); f = melange(f, (.045, .20, .06), (r - .968) / .012)
+M = [mat('pasteque_peau', .30, c), mat('pasteque_coupe', .22, f), mat('pasteque_graine', .16, c=(.030, .012, .008))]
+def pepins(faces, garde=lambda A: True):
+    """Pépins à demi enfoncés dans la chair, la pointe vers le centre. faces : [(u, sens de la coupe)]"""
+    def g(M):
+        for u0, sens in faces:
+            for R0, n, dec in ((.60, 15, .1), (.37, 9, .4)):
+                for k in range(n):
+                    A = 2 * pi * (k + dec) / n + rng.normal() * .05; R = (R0 + rng.normal() * .025) * .94
+                    if not garde(A % (2 * pi)): continue
+                    nb, na = 10, 13; P = np.zeros((nb, na, 3))
+                    for q in range(nb):
+                        th = pi * q / (nb - 1); L = .075 * math.cos(th); lar = .042 * math.sin(th) * (1 + .38 * math.cos(th))
+                        for t in range(na): fi = 2 * pi * t / (na - 1); l = lar * math.cos(fi); P[q, t] = (u0 * 1.10 + sens * (.004 + .55 * lar * math.sin(fi)), (R + L) * math.cos(A) - l * math.sin(A), (R + L) * math.sin(A) + l * math.cos(A))
+                    M.grille(P, np.zeros((nb, na, 2)), 2)
+    return g
+E0, E1 = -.11, .11
+tranche('pasteque_0', f_past, -1, E0 - .003, M, (1, 1), nu=26, dome=.02, extra=pepins([(E0 - .003, 1)])); tranche('pasteque_2', f_past, E1 + .003, 1, M, (1, 1), nu=26, dome=.02, extra=pepins([(E1 + .003, -1)]))
+for n in range(4):
+    a0, a1 = n * pi / 2 + .004, (n + 1) * pi / 2 - .004; Q = Maille(); ph = np.linspace(a0, a1, 33); us = np.linspace(E0, E1, 5); ks = np.linspace(0, 1, 16)
+    Q.grille(np.array([f_past(np.full(33, v), ph) for v in us]), np.array([[(t / (2 * pi), (v + 1) / 2) for t in ph] for v in us]), 0)
+    for v in (E0, E1):
+        B = f_past(np.full(33, v), ph); C0 = np.array([v * 1.10, .012 * math.cos((a0 + a1) / 2), .012 * math.sin((a0 + a1) / 2)])
+        Q.grille(np.array([C0 + (B - C0) * k for k in ks]), np.array([np.stack([.5 + .495 * k * np.cos(ph), .5 + .495 * k * np.sin(ph)], 1) for k in ks]), 1)
+    for t in (a0, a1):
+        G = []
+        for v in us: B = f_past(np.array([v]), np.array([t]))[0]; C0 = np.array([v * 1.10, .012 * math.cos((a0 + a1) / 2), .012 * math.sin((a0 + a1) / 2)]); G.append([C0 + (B - C0) * k for k in ks])
+        Q.grille(np.array(G), np.array([[(.5 + .495 * k * math.cos(t), .5 + .495 * k * math.sin(t)) for k in ks] for v in us]), 1)
+    pepins([(E0, -1), (E1, 1)], lambda A, a0=a0, a1=a1: a0 + .16 < A < a1 - .16)(Q); Q.objet(f'pasteque_1{"abcd"[n]}', M)
 
 # ---------- ananas : cinq tranches et sa couronne ----------
 def losange(u, p):
@@ -151,10 +166,11 @@ bpy.ops.export_scene.gltf(filepath=os.path.join(ICI, 'fruits.glb'), export_forma
 # aperçu
 s = bpy.context.scene; s.render.engine = 'BLENDER_EEVEE'; w = bpy.data.worlds.new('w'); s.world = w; w.use_nodes = True; next(n for n in w.node_tree.nodes if n.type == 'BACKGROUND').inputs[0].default_value = (.7, .7, .7, 1)
 from mathutils import Euler
-for g, X in (('mangue', -4.6), ('litchi', -.6), ('passion', 3.2), ('ananas', 6.6)):
+for g, X in (('mangue', -4.6), ('litchi', -.6), ('pasteque', 3.2), ('ananas', 6.6)):
     for o in col.objects:
         if not o.name.startswith(g): continue
         k = o.name.split('_')[1]
+        if len(k) == 2: o.location = (X + 'abcd'.index(k[1]) * .3 - .4, -2, -1.6); o.rotation_euler = (0, 0, 1.2); continue
         if g == 'ananas': o.location = (X, 0, 0 if k == 'c' else 0); o.location.z = (4 if k == 'c' else int(k)) * .28 - .8; o.rotation_euler = (.35, 0, 0)
         else: o.location = (X + (int(k) - 1) * 1.15, 0 if k != '1' else 1, 0 if k != '1' else .9); o.rotation_euler = (0, 0, {'0': -1, '1': -1.2, '2': 1}[k])
 cd = bpy.data.cameras.new('c'); cam = bpy.data.objects.new('c', cd); col.objects.link(cam); cam.location = (.9, -26, 1.2); cam.rotation_euler = (pi / 2, 0, 0); cd.lens = 66; s.camera = cam

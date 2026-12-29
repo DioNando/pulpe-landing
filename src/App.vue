@@ -5,7 +5,7 @@ import { composer, FRUITS, PAGES } from './parfums';
 const ETAPES = [
   { cle: 'mangue', titre: 'On garde les joues', texte: 'Une grande tranche de chaque côté du noyau, quadrillée puis taillée en cubes.' },
   { cle: 'litchi', titre: 'Une coque qui craque', texte: 'Un coup d’ongle suffit. Dessous, la chair est blanche, ferme, et sent un peu la rose.' },
-  { cle: 'passion', titre: 'Des graines qui croquent', texte: 'On vide les deux moitiés à la cuillère, pulpe et graines ensemble.' },
+  { cle: 'pasteque', titre: 'Rouge jusqu’à l’écorce', texte: 'Une tranche en quartiers, le reste au mixeur. On laisse quelques pépins.' },
   { cle: 'ananas', titre: 'Cinq tranches, un quartier', texte: 'Les tranches passent au mixeur. Le quartier finit sur le bord du gobelet.' },
 ];
 const COMPTOIR = computed(() => [
@@ -15,7 +15,7 @@ const COMPTOIR = computed(() => [
 ]);
 
 const toile = useTemplateRef('toile'), noms = useTemplateRef('noms'), nappe = useTemplateRef('nappe');
-const choix = ref(['passion', 'mangue', 'ananas']), compo = computed(() => composer(choix.value));
+const choix = ref(['pasteque', 'mangue', 'ananas']), compo = computed(() => composer(choix.value));
 const ui = shallowReactive({ compo: compo.value, secousses: 0 }), etat = reactive({ pret: false, sans3d: false, zone: 'hero' });
 const calme = matchMedia('(prefers-reduced-motion: reduce)');
 const accueil = useTemplateRef('accueil'), panneau = useTemplateRef('panneau'); let gobelet, parti = false, textes = [];
